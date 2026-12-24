@@ -9,3 +9,13 @@ Thumbs.db
 # Node/npm (if ever used)
 node_modules/
 
+# Logs and caches
+*.log
+.npm-cache/
+
+# Local AI tool files
+.claude/
+.agents/
+CLAUDE.md
+AGENTS.md
+skills-lock.json
