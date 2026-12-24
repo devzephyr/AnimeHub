@@ -20,9 +20,16 @@ const app = express();
 // Security middleware
 app.use(helmet());
 
-// CORS configuration
+// CORS: CLIENT_URL may list several origins, comma-separated.
+const allowedOrigins = new Set([
+  ...(process.env.CLIENT_URL || '').split(',').map((origin) => origin.trim()).filter(Boolean),
+  'https://anime.adeyemi.xyz',
+  'https://anime-hub-one.vercel.app',
+  'http://localhost:5173'
+]);
+
 app.use(cors({
-  origin: process.env.CLIENT_URL || 'http://localhost:5173',
+  origin: (origin, callback) => callback(null, !origin || allowedOrigins.has(origin)),
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
   allowedHeaders: ['Content-Type', 'Authorization']
