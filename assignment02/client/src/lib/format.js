@@ -1,7 +1,7 @@
 const pluralRules = new Intl.PluralRules('en');
 const numberFormat = new Intl.NumberFormat('en');
 
-export const formatNumber = (n) => numberFormat.format(n);
+const formatNumber = (n) => numberFormat.format(n);
 
 export const plural = (n, one, other) =>
   `${formatNumber(n)} ${pluralRules.select(n) === 'one' ? one : other}`;

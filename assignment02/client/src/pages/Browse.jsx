@@ -1,19 +1,18 @@
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { titlesAPI } from '../services/api';
-import { TitleCard, Loading, Pagination } from '../components';
-import { plural } from '../lib/format';
+import { TitleCard, Pagination, GridSkeleton } from '../components';
 import './Browse.css';
 
-const DEFAULT_FILTERS = { search: '', type: '', genre: '', year: '', sort: '-createdAt' };
+const DEFAULT_SORT = '-createdAt';
 const TYPES = ['anime', 'movie', 'series', 'ova', 'special'];
 const SORT_OPTIONS = [
-  { value: '-createdAt', label: 'Newest First' },
-  { value: 'createdAt', label: 'Oldest First' },
-  { value: '-rating.average', label: 'Highest Rated' },
-  { value: 'name', label: 'A-Z' },
-  { value: '-name', label: 'Z-A' },
-  { value: '-year', label: 'Year (Newest)' }
+  { value: '-createdAt', label: 'Newest first' },
+  { value: 'createdAt', label: 'Oldest first' },
+  { value: '-rating.average', label: 'Highest rated' },
+  { value: 'name', label: 'A to Z' },
+  { value: '-name', label: 'Z to A' },
+  { value: '-year', label: 'Newest release' }
 ];
 const CURRENT_YEAR = new Date().getFullYear();
 const YEARS = Array.from({ length: CURRENT_YEAR - 1960 + 2 }, (_, i) => CURRENT_YEAR + 1 - i);
@@ -34,7 +33,7 @@ const Browse = () => {
     type: searchParams.get('type') || '',
     genre: searchParams.get('genre') || '',
     year: searchParams.get('year') || '',
-    sort: searchParams.get('sort') || DEFAULT_FILTERS.sort
+    sort: searchParams.get('sort') || DEFAULT_SORT
   }), [searchParams]);
   const [searchInput, setSearchInput] = useState(filters.search);
 
@@ -76,7 +75,7 @@ const Browse = () => {
         setError(null);
       } catch (err) {
         if (cancelled) return;
-        setError('Failed to load titles');
+        setError('Couldn’t load titles.');
         console.error(err);
       } finally {
         if (!cancelled) {
@@ -95,9 +94,8 @@ const Browse = () => {
   const applyFilters = (newFilters) => {
     const params = new URLSearchParams();
     Object.entries(newFilters).forEach(([k, v]) => {
-      if (v) params.set(k, v);
+      if (v && !(k === 'sort' && v === DEFAULT_SORT)) params.set(k, v);
     });
-    params.set('page', '1');
     setSearchParams(params);
   };
 
@@ -122,91 +120,84 @@ const Browse = () => {
     setSearchParams({});
   };
 
+  const hasFilters = [...searchParams.keys()].some((k) => k !== 'page');
   const refreshing = loading && loaded;
 
   return (
-    <div className="browse">
-      <div className="browse-header">
-        <h1 className="page-title">Browse Titles</h1>
-        <p>{loaded ? `${plural(pagination.total, 'title', 'titles')} found` : ' '}</p>
-      </div>
+    <div className="page">
+      <h1 className="page-title browse-title">Browse</h1>
 
-      <div className="filters">
-        <div className="filter-row">
-          <input
-            type="search"
-            placeholder="Search titles..."
-            value={searchInput}
-            onChange={(e) => setSearchInput(e.target.value)}
-            className="field search-input"
-            aria-label="Search titles"
-            enterKeyHint="search"
-          />
+      <div className="filter-row">
+        <input
+          type="search"
+          placeholder="Search titles"
+          value={searchInput}
+          onChange={(e) => setSearchInput(e.target.value)}
+          className="field search-input"
+          aria-label="Search titles"
+          enterKeyHint="search"
+        />
 
-          <select
-            value={filters.type}
-            onChange={(e) => handleFilterChange('type', e.target.value)}
-            className="field filter-select"
-            aria-label="Filter by type"
-          >
-            <option value="">All Types</option>
-            {TYPES.map((type) => (
-              <option key={type} value={type}>
-                {type.charAt(0).toUpperCase() + type.slice(1)}
-              </option>
-            ))}
-          </select>
+        <select
+          value={filters.type}
+          onChange={(e) => handleFilterChange('type', e.target.value)}
+          className="field filter-select"
+          aria-label="Type"
+        >
+          <option value="">All types</option>
+          {TYPES.map((type) => (
+            <option key={type} value={type}>
+              {type === 'ova' ? 'OVA' : type.charAt(0).toUpperCase() + type.slice(1)}
+            </option>
+          ))}
+        </select>
 
-          <select
-            value={filters.genre}
-            onChange={(e) => handleFilterChange('genre', e.target.value)}
-            className="field filter-select"
-            aria-label="Filter by genre"
-          >
-            <option value="">All Genres</option>
-            {genres.map((genre) => (
-              <option key={genre} value={genre}>{genre}</option>
-            ))}
-          </select>
+        <select
+          value={filters.genre}
+          onChange={(e) => handleFilterChange('genre', e.target.value)}
+          className="field filter-select"
+          aria-label="Genre"
+        >
+          <option value="">All genres</option>
+          {genres.map((genre) => (
+            <option key={genre} value={genre}>{genre}</option>
+          ))}
+        </select>
 
-          <select
-            value={filters.year}
-            onChange={(e) => handleFilterChange('year', e.target.value)}
-            className="field filter-select"
-            aria-label="Filter by year"
-          >
-            <option value="">All Years</option>
-            {YEARS.map((year) => (
-              <option key={year} value={year}>{year}</option>
-            ))}
-          </select>
+        <select
+          value={filters.year}
+          onChange={(e) => handleFilterChange('year', e.target.value)}
+          className="field filter-select"
+          aria-label="Year"
+        >
+          <option value="">All years</option>
+          {YEARS.map((year) => (
+            <option key={year} value={year}>{year}</option>
+          ))}
+        </select>
 
-          <select
-            value={filters.sort}
-            onChange={(e) => handleFilterChange('sort', e.target.value)}
-            className="field filter-select"
-            aria-label="Sort by"
-          >
-            {SORT_OPTIONS.map((opt) => (
-              <option key={opt.value} value={opt.value}>{opt.label}</option>
-            ))}
-          </select>
+        <select
+          value={filters.sort}
+          onChange={(e) => handleFilterChange('sort', e.target.value)}
+          className="field filter-select"
+          aria-label="Sort"
+        >
+          {SORT_OPTIONS.map((opt) => (
+            <option key={opt.value} value={opt.value}>{opt.label}</option>
+          ))}
+        </select>
 
-          <button onClick={clearFilters} className="btn btn-secondary btn-clear">
-            Clear
-          </button>
-        </div>
+        <button onClick={clearFilters} className="btn btn-ghost btn-clear" disabled={!hasFilters}>
+          Clear filters
+        </button>
       </div>
 
       {!loaded ? (
-        <Loading message="Loading titles..." />
+        <GridSkeleton count={20} />
       ) : error ? (
-        <div className="browse-error">{error}</div>
+        <p className="form-error">{error}</p>
       ) : titles.length === 0 ? (
-        <div className="empty-state">
-          <p>No titles found matching your criteria.</p>
-          <button className="btn btn-primary" onClick={clearFilters}>Clear Filters</button>
-        </div>
+        <p className="muted">No titles match these filters.</p>
       ) : (
         <div className={`browse-results ${refreshing ? 'is-refreshing' : ''}`} aria-busy={refreshing}>
           <div className="title-grid">

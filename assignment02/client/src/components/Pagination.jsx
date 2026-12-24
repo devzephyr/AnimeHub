@@ -22,13 +22,13 @@ const Pagination = ({ page, pages, onPageChange }) => {
   return (
     <nav className="pagination" aria-label="Pagination">
       <button
-        className="btn btn-secondary page-btn"
+        className="btn btn-secondary"
         onClick={() => onPageChange(page - 1)}
         disabled={page === 1}
         aria-label="Previous page"
       >
-        <ChevronLeft size={16} />
-        <span className="page-btn-label">Prev</span>
+        <ChevronLeft size={16} aria-hidden="true" />
+        Previous
       </button>
 
       <div className="page-numbers">
@@ -49,18 +49,18 @@ const Pagination = ({ page, pages, onPageChange }) => {
         )}
       </div>
 
-      <span className="page-compact" aria-live="polite">
-        {page} / {pages}
+      <span className="page-compact">
+        Page {page} of {pages}
       </span>
 
       <button
-        className="btn btn-secondary page-btn"
+        className="btn btn-secondary"
         onClick={() => onPageChange(page + 1)}
         disabled={page === pages}
         aria-label="Next page"
       >
-        <span className="page-btn-label">Next</span>
-        <ChevronRight size={16} />
+        Next
+        <ChevronRight size={16} aria-hidden="true" />
       </button>
     </nav>
   );

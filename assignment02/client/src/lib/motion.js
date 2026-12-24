@@ -6,10 +6,3 @@ export const enter = {
   exit: { opacity: 0, transform: 'translateY(-4px)', transition: { duration: 0.15, ease: EASE_OUT } },
   transition: { duration: 0.2, ease: EASE_OUT },
 };
-
-export const pop = {
-  initial: { opacity: 0, transform: 'scale(0.95)' },
-  animate: { opacity: 1, transform: 'scale(1)' },
-  exit: { opacity: 0, transition: { duration: 0.12, ease: EASE_OUT } },
-  transition: { duration: 0.18, ease: EASE_OUT },
-};

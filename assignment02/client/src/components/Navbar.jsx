@@ -1,13 +1,13 @@
 import { useState, useEffect } from 'react';
 import { Link, NavLink, useNavigate, useLocation } from 'react-router-dom';
 import { m, AnimatePresence } from 'motion/react';
-import { Clapperboard, Compass, List, User, LogOut, Menu, X } from 'lucide-react';
+import { Clapperboard, Menu, X } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { EASE_OUT } from '../lib/motion';
 import './Navbar.css';
 
 const Navbar = () => {
-  const { user, isAuthenticated, logout } = useAuth();
+  const { isAuthenticated, logout } = useAuth();
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -42,34 +42,18 @@ const Navbar = () => {
 
   const links = (
     <>
-      <NavLink to="/browse" className="nav-link" onClick={closeMenu}>
-        <Compass size={16} />
-        Browse
-      </NavLink>
-
+      <NavLink to="/browse" className="nav-link" onClick={closeMenu}>Browse</NavLink>
       {isAuthenticated ? (
         <>
-          <NavLink to="/watchlist" className="nav-link" onClick={closeMenu}>
-            <List size={16} />
-            My Watchlist
-          </NavLink>
-          <NavLink to="/profile" className="nav-link" onClick={closeMenu}>
-            <User size={16} />
-            Profile
-          </NavLink>
-          <div className="user-menu">
-            <span className="username" title={user?.username}>{user?.username}</span>
-            <button onClick={handleLogout} className="btn btn-secondary">
-              <LogOut size={16} />
-              Logout
-            </button>
-          </div>
+          <NavLink to="/watchlist" className="nav-link" onClick={closeMenu}>Watchlist</NavLink>
+          <NavLink to="/profile" className="nav-link" onClick={closeMenu}>Profile</NavLink>
+          <button onClick={handleLogout} className="btn btn-ghost btn-sm">Log out</button>
         </>
       ) : (
-        <div className="auth-links">
-          <NavLink to="/login" className="nav-link" onClick={closeMenu}>Login</NavLink>
-          <Link to="/register" className="btn btn-primary" onClick={closeMenu}>Register</Link>
-        </div>
+        <>
+          <NavLink to="/login" className="nav-link" onClick={closeMenu}>Log in</NavLink>
+          <Link to="/register" className="btn btn-secondary btn-sm" onClick={closeMenu}>Create account</Link>
+        </>
       )}
     </>
   );
@@ -78,7 +62,7 @@ const Navbar = () => {
     <nav className="navbar">
       <div className="navbar-container">
         <Link to="/" className="navbar-brand" onClick={closeMenu}>
-          <Clapperboard size={22} />
+          <Clapperboard size={22} aria-hidden="true" />
           AnimeHub
         </Link>
 

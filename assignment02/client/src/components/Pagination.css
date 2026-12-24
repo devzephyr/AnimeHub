@@ -4,7 +4,7 @@
   justify-content: center;
   align-items: center;
   gap: 0.75rem;
-  margin: 2rem 0;
+  margin-top: 2.5rem;
 }
 
 .page-numbers {
@@ -14,8 +14,8 @@
 }
 
 .page-num {
-  min-width: 40px;
-  height: 40px;
+  min-width: 42px;
+  height: 42px;
   padding: 0 0.5rem;
   background: transparent;
   color: var(--text-muted);
@@ -37,9 +37,8 @@
 }
 
 .page-num.active {
-  background: var(--primary);
+  background: var(--surface-light);
   color: var(--text);
-  font-weight: 600;
 }
 
 .page-dots {

@@ -5,10 +5,10 @@ import { useAuth } from '../context/AuthContext';
 import './Auth.css';
 
 const FIELDS = [
-  { name: 'email', label: 'Email', type: 'email', placeholder: 'Enter your email', autoComplete: 'email' },
-  { name: 'username', label: 'Username', type: 'text', placeholder: 'Choose a username', autoComplete: 'username' },
-  { name: 'password', label: 'Password', type: 'password', placeholder: 'Create a password', autoComplete: 'new-password' },
-  { name: 'confirmPassword', label: 'Confirm Password', type: 'password', placeholder: 'Confirm your password', autoComplete: 'new-password' },
+  { name: 'email', label: 'Email', type: 'email', autoComplete: 'email' },
+  { name: 'username', label: 'Username', type: 'text', autoComplete: 'username' },
+  { name: 'password', label: 'Password', type: 'password', autoComplete: 'new-password' },
+  { name: 'confirmPassword', label: 'Confirm password', type: 'password', autoComplete: 'new-password' },
 ];
 
 const Register = () => {
@@ -32,27 +32,27 @@ const Register = () => {
     const newErrors = {};
 
     if (!formData.email) {
-      newErrors.email = 'Email is required';
+      newErrors.email = 'Enter your email.';
     } else if (!/\S+@\S+\.\S+/.test(formData.email)) {
-      newErrors.email = 'Please enter a valid email';
+      newErrors.email = 'Enter a valid email.';
     }
 
     if (!formData.username) {
-      newErrors.username = 'Username is required';
+      newErrors.username = 'Choose a username.';
     } else if (formData.username.length < 3 || formData.username.length > 30) {
-      newErrors.username = 'Username must be between 3 and 30 characters';
+      newErrors.username = 'Username must be 3 to 30 characters.';
     } else if (!/^[a-zA-Z0-9_]+$/.test(formData.username)) {
-      newErrors.username = 'Username can only contain letters, numbers, and underscores';
+      newErrors.username = 'Username can only use letters, numbers and underscores.';
     }
 
     if (!formData.password) {
-      newErrors.password = 'Password is required';
+      newErrors.password = 'Choose a password.';
     } else if (formData.password.length < 6) {
-      newErrors.password = 'Password must be at least 6 characters';
+      newErrors.password = 'Password must be at least 6 characters.';
     }
 
     if (formData.password !== formData.confirmPassword) {
-      newErrors.confirmPassword = 'Passwords do not match';
+      newErrors.confirmPassword = 'Passwords don’t match.';
     }
 
     setErrors(newErrors);
@@ -76,7 +76,7 @@ const Register = () => {
     try {
       const result = await register(formData.email, formData.password, formData.username);
       if (result.success) {
-        toast.success('Account created!');
+        toast.success('Account created');
         navigate('/');
       }
     } finally {
@@ -85,47 +85,43 @@ const Register = () => {
   };
 
   return (
-    <div className="auth-page">
-      <div className="auth-container enter">
-        <h1 className="page-title">Create Account</h1>
-        <p className="auth-subtitle">Join AnimeHub today</p>
+    <div className="page">
+      <h1 className="page-title auth-title">Create account</h1>
 
-        {authError && <div className="auth-error appear" role="alert">{authError}</div>}
+      <form onSubmit={handleSubmit} className="form-stack" noValidate>
+        {authError && <p className="form-error appear" role="alert">{authError}</p>}
 
-        <form onSubmit={handleSubmit} className="auth-form" noValidate>
-          {FIELDS.map((field) => {
-            const errorId = `${field.name}-error`;
-            return (
-              <div key={field.name} className="form-group">
-                <label htmlFor={field.name}>{field.label}</label>
-                <input
-                  type={field.type}
-                  id={field.name}
-                  name={field.name}
-                  className="field"
-                  value={formData[field.name]}
-                  onChange={handleChange}
-                  placeholder={field.placeholder}
-                  autoComplete={field.autoComplete}
-                  aria-invalid={Boolean(errors[field.name])}
-                  aria-describedby={errors[field.name] ? errorId : undefined}
-                />
-                {errors[field.name] && (
-                  <span id={errorId} className="field-error appear">{errors[field.name]}</span>
-                )}
-              </div>
-            );
-          })}
+        {FIELDS.map((field) => {
+          const errorId = `${field.name}-error`;
+          return (
+            <div key={field.name} className="form-group">
+              <label className="label" htmlFor={field.name}>{field.label}</label>
+              <input
+                type={field.type}
+                id={field.name}
+                name={field.name}
+                className="field"
+                value={formData[field.name]}
+                onChange={handleChange}
+                autoComplete={field.autoComplete}
+                aria-invalid={Boolean(errors[field.name])}
+                aria-describedby={errors[field.name] ? errorId : undefined}
+              />
+              {errors[field.name] && (
+                <span id={errorId} className="field-error appear">{errors[field.name]}</span>
+              )}
+            </div>
+          );
+        })}
 
-          <button type="submit" disabled={loading} className="btn btn-primary btn-block btn-auth">
-            {loading ? 'Creating account...' : 'Register'}
-          </button>
-        </form>
+        <button type="submit" disabled={loading} className="btn btn-primary btn-block">
+          {loading ? 'Creating account…' : 'Create account'}
+        </button>
 
         <p className="auth-switch">
-          Already have an account? <Link to="/login">Login</Link>
+          Already have an account? <Link to="/login">Log in</Link>
         </p>
-      </div>
+      </form>
     </div>
   );
 };

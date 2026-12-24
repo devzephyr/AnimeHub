@@ -1,42 +1,10 @@
 .not-found {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  min-height: 60vh;
-  text-align: center;
-  padding: 2rem 20px;
+  align-items: flex-start;
+  gap: 0.75rem;
 }
 
-.not-found-code {
-  font-size: clamp(5rem, 22vw, 8rem);
-  font-weight: 800;
-  line-height: 1;
-  letter-spacing: -0.04em;
-  margin-bottom: 1rem;
-  color: var(--primary);
-  font-variant-numeric: tabular-nums;
-}
-
-.not-found-subtitle {
-  font-size: 1.5rem;
-  color: var(--text);
-  margin-bottom: 0.75rem;
-  font-weight: 500;
-  letter-spacing: -0.01em;
-  text-wrap: balance;
-}
-
-.not-found-desc {
-  font-size: 1rem;
-  color: var(--text-muted);
-  margin-bottom: 2rem;
-  max-width: 400px;
-  text-wrap: balance;
-}
-
-@media (max-width: 768px) {
-  .not-found-subtitle {
-    font-size: 1.25rem;
-  }
+.not-found .btn {
+  margin-top: 0.75rem;
 }

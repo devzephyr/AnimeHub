@@ -1,57 +1,73 @@
 import { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
 import { m } from 'motion/react';
 import { toast } from 'sonner';
-import { User as UserIcon } from 'lucide-react';
+import { ChevronRight, User as UserIcon } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
-import { authAPI, reviewsAPI, watchlistAPI } from '../services/api';
-import { Loading } from '../components';
-import { firstGrapheme, formatNumber, formatStatus } from '../lib/format';
+import { authAPI, reviewsAPI } from '../services/api';
+import { ProfileSkeleton } from '../components';
+import { firstGrapheme } from '../lib/format';
 import { enter } from '../lib/motion';
 import './Profile.css';
 
+const REVIEWS_PER_PAGE = 5;
 const EMPTY_PASSWORDS = { currentPassword: '', newPassword: '', confirmPassword: '' };
 
 const Profile = () => {
   const { user, updateUser } = useAuth();
-  const [reviews, setReviews] = useState([]);
-  const [stats, setStats] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const [reviews, setReviews] = useState(null);
+  const [reviewsMeta, setReviewsMeta] = useState({ page: 1, pages: 1 });
+  const [loadingMore, setLoadingMore] = useState(false);
   const [avatarFailed, setAvatarFailed] = useState(false);
 
-  const [editMode, setEditMode] = useState(false);
+  // Only one form is open at a time: 'profile', 'password' or null.
+  const [openForm, setOpenForm] = useState(null);
   const [formData, setFormData] = useState({ username: '', avatar: '' });
+  const [passwordData, setPasswordData] = useState(EMPTY_PASSWORDS);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState(null);
-
-  const [showPasswordForm, setShowPasswordForm] = useState(false);
-  const [passwordData, setPasswordData] = useState(EMPTY_PASSWORDS);
 
   const userId = user?._id;
 
   useEffect(() => {
-    if (user) setFormData({ username: user.username, avatar: user.avatar || '' });
     setAvatarFailed(false);
-  }, [user]);
+  }, [user?.avatar]);
 
   useEffect(() => {
     if (!userId) return;
-    const fetchUserData = async () => {
-      try {
-        setLoading(true);
-        const [reviewsRes, statsRes] = await Promise.all([
-          reviewsAPI.getAll({ userId, limit: 5 }),
-          watchlistAPI.getStats()
-        ]);
-        setReviews(reviewsRes.data.data);
-        setStats(statsRes.data.data);
-      } catch {
-        toast.error('Failed to load profile data');
-      } finally {
-        setLoading(false);
-      }
+    let cancelled = false;
+    reviewsAPI.getAll({ userId, limit: REVIEWS_PER_PAGE })
+      .then((res) => {
+        if (cancelled) return;
+        setReviews(res.data.data);
+        setReviewsMeta(res.data.pagination || { page: 1, pages: 1 });
+      })
+      .catch(() => {
+        if (cancelled) return;
+        setReviews([]);
+        toast.error('Couldn’t load your reviews');
+      });
+    return () => {
+      cancelled = true;
     };
-    fetchUserData();
   }, [userId]);
+
+  const openProfileForm = () => {
+    setError(null);
+    setFormData({ username: user.username, avatar: user.avatar || '' });
+    setOpenForm('profile');
+  };
+
+  const openPasswordForm = () => {
+    setError(null);
+    setPasswordData(EMPTY_PASSWORDS);
+    setOpenForm('password');
+  };
+
+  const closeForm = () => {
+    setError(null);
+    setOpenForm(null);
+  };
 
   const handleProfileUpdate = async (e) => {
     e.preventDefault();
@@ -59,11 +75,11 @@ const Profile = () => {
 
     const username = formData.username.trim();
     if (username.length < 3 || username.length > 30) {
-      setError('Username must be between 3 and 30 characters');
+      setError('Username must be 3 to 30 characters.');
       return;
     }
     if (!/^[a-zA-Z0-9_]+$/.test(username)) {
-      setError('Username can only contain letters, numbers, and underscores');
+      setError('Username can only use letters, numbers and underscores.');
       return;
     }
 
@@ -71,10 +87,10 @@ const Profile = () => {
     try {
       const response = await authAPI.updateMe({ ...formData, username });
       updateUser(response.data.data);
-      setEditMode(false);
-      toast.success('Profile updated');
+      setOpenForm(null);
+      toast.success('Profile saved');
     } catch (err) {
-      setError(err.response?.data?.errors?.[0]?.message || err.response?.data?.message || 'Failed to update profile');
+      setError(err.response?.data?.errors?.[0]?.message || err.response?.data?.message || 'Couldn’t save your profile.');
     } finally {
       setSaving(false);
     }
@@ -84,13 +100,13 @@ const Profile = () => {
     e.preventDefault();
     setError(null);
 
-    if (passwordData.newPassword !== passwordData.confirmPassword) {
-      setError('New passwords do not match');
+    if (passwordData.newPassword.length < 6) {
+      setError('New password must be at least 6 characters.');
       return;
     }
 
-    if (passwordData.newPassword.length < 6) {
-      setError('Password must be at least 6 characters');
+    if (passwordData.newPassword !== passwordData.confirmPassword) {
+      setError('New passwords don’t match.');
       return;
     }
 
@@ -100,228 +116,186 @@ const Profile = () => {
         currentPassword: passwordData.currentPassword,
         newPassword: passwordData.newPassword
       });
-      setShowPasswordForm(false);
+      setOpenForm(null);
       setPasswordData(EMPTY_PASSWORDS);
       toast.success('Password changed');
     } catch (err) {
-      setError(err.response?.data?.message || 'Failed to change password');
+      setError(err.response?.data?.message || 'Couldn’t change your password.');
     } finally {
       setSaving(false);
     }
   };
 
-  const cancelEdit = () => {
-    setEditMode(false);
-    setError(null);
-    setFormData({ username: user.username, avatar: user.avatar || '' });
+  const handleShowMoreReviews = async () => {
+    setLoadingMore(true);
+    try {
+      const res = await reviewsAPI.getAll({ userId, limit: REVIEWS_PER_PAGE, page: reviewsMeta.page + 1 });
+      setReviews((list) => {
+        const seen = new Set(list.map((r) => r._id));
+        return [...list, ...res.data.data.filter((r) => !seen.has(r._id))];
+      });
+      setReviewsMeta(res.data.pagination);
+    } catch {
+      toast.error('Couldn’t load more reviews');
+    } finally {
+      setLoadingMore(false);
+    }
   };
 
-  const cancelPassword = () => {
-    setShowPasswordForm(false);
-    setError(null);
-    setPasswordData(EMPTY_PASSWORDS);
-  };
-
-  if (!user || loading) return <Loading message="Loading profile..." />;
+  if (!user || reviews === null) return <div className="page"><ProfileSkeleton /></div>;
 
   const initial = firstGrapheme(user.username);
+  const titleIdOf = (review) => review.titleId?._id || review.titleId?.id;
 
   return (
-    <div className="profile-page">
+    <div className="page">
       <div className="profile-header enter">
         <div className="profile-avatar">
           {user.avatar && !avatarFailed ? (
-            <img src={user.avatar} alt={user.username} onError={() => setAvatarFailed(true)} />
+            <img src={user.avatar} alt="" onError={() => setAvatarFailed(true)} />
           ) : (
             <span className="avatar-placeholder" aria-hidden="true">
-              {initial || <UserIcon size={40} />}
+              {initial || <UserIcon size={32} />}
             </span>
           )}
         </div>
         <div className="profile-info">
           <h1 className="page-title">{user.username}</h1>
           <p className="profile-email">{user.email}</p>
-          <p className="profile-role">
-            {user.role === 'admin' ? '👑 Admin' : '👤 Member'}
-          </p>
-          <p className="profile-joined">
-            Joined: {new Date(user.createdAt).toLocaleDateString()}
-          </p>
         </div>
+        {!openForm && (
+          <div className="profile-actions">
+            <button onClick={openProfileForm} className="btn btn-secondary btn-sm">Edit profile</button>
+            <button onClick={openPasswordForm} className="btn btn-secondary btn-sm">Change password</button>
+          </div>
+        )}
       </div>
 
-      {error && (
-        <div className="alert alert-error appear" role="alert">
-          {error}
-        </div>
+      {openForm === 'profile' && (
+        <m.form key="profile-form" onSubmit={handleProfileUpdate} className="form-stack profile-form" noValidate {...enter}>
+          <div className="form-group">
+            <label className="label" htmlFor="username">Username</label>
+            <input
+              type="text"
+              id="username"
+              className="field"
+              value={formData.username}
+              onChange={(e) => setFormData({ ...formData, username: e.target.value })}
+              maxLength={30}
+              autoComplete="username"
+            />
+          </div>
+
+          <div className="form-group">
+            <label className="label" htmlFor="avatar">Avatar URL</label>
+            <input
+              type="url"
+              id="avatar"
+              className="field"
+              value={formData.avatar}
+              onChange={(e) => setFormData({ ...formData, avatar: e.target.value })}
+            />
+          </div>
+
+          {error && <p className="form-error appear" role="alert">{error}</p>}
+
+          <div className="form-actions">
+            <button type="submit" disabled={saving} className="btn btn-primary">
+              {saving ? 'Saving…' : 'Save profile'}
+            </button>
+            <button type="button" onClick={closeForm} className="btn btn-secondary">Cancel</button>
+          </div>
+        </m.form>
       )}
 
-      <div className="profile-sections">
-        <section className="profile-section">
-          <div className="profile-section-header">
-            <h2>Profile Settings</h2>
-            {!editMode && (
-              <button onClick={() => { setError(null); setEditMode(true); }} className="btn btn-ghost btn-sm">
-                Edit Profile
-              </button>
-            )}
+      {openForm === 'password' && (
+        <m.form key="password-form" onSubmit={handlePasswordChange} className="form-stack profile-form" noValidate {...enter}>
+          <div className="form-group">
+            <label className="label" htmlFor="currentPassword">Current password</label>
+            <input
+              type="password"
+              id="currentPassword"
+              className="field"
+              value={passwordData.currentPassword}
+              onChange={(e) => setPasswordData({ ...passwordData, currentPassword: e.target.value })}
+              autoComplete="current-password"
+            />
           </div>
 
-          {editMode ? (
-            <m.form key="profile-form" onSubmit={handleProfileUpdate} className="profile-form" {...enter}>
-              <div className="form-group">
-                <label htmlFor="username">Username</label>
-                <input
-                  type="text"
-                  id="username"
-                  className="field"
-                  value={formData.username}
-                  onChange={(e) => setFormData({ ...formData, username: e.target.value })}
-                  required
-                  minLength={3}
-                  maxLength={30}
-                  autoComplete="username"
-                />
-              </div>
-
-              <div className="form-group">
-                <label htmlFor="avatar">Avatar URL</label>
-                <input
-                  type="url"
-                  id="avatar"
-                  className="field"
-                  value={formData.avatar}
-                  onChange={(e) => setFormData({ ...formData, avatar: e.target.value })}
-                  placeholder="https://example.com/avatar.jpg"
-                />
-              </div>
-
-              <div className="profile-form-actions">
-                <button type="submit" disabled={saving} className="btn btn-primary">
-                  {saving ? 'Saving...' : 'Save Changes'}
-                </button>
-                <button type="button" onClick={cancelEdit} className="btn btn-secondary">
-                  Cancel
-                </button>
-              </div>
-            </m.form>
-          ) : (
-            <div className="profile-details">
-              <div className="detail-row">
-                <span className="detail-label">Username:</span>
-                <span className="detail-value">{user.username}</span>
-              </div>
-              <div className="detail-row">
-                <span className="detail-label">Email:</span>
-                <span className="detail-value">{user.email}</span>
-              </div>
-            </div>
-          )}
-        </section>
-
-        <section className="profile-section">
-          <div className="profile-section-header">
-            <h2>Security</h2>
+          <div className="form-group">
+            <label className="label" htmlFor="newPassword">New password</label>
+            <input
+              type="password"
+              id="newPassword"
+              className="field"
+              value={passwordData.newPassword}
+              onChange={(e) => setPasswordData({ ...passwordData, newPassword: e.target.value })}
+              autoComplete="new-password"
+            />
           </div>
 
-          {showPasswordForm ? (
-            <m.form key="password-form" onSubmit={handlePasswordChange} className="profile-form" {...enter}>
-              <div className="form-group">
-                <label htmlFor="currentPassword">Current Password</label>
-                <input
-                  type="password"
-                  id="currentPassword"
-                  className="field"
-                  value={passwordData.currentPassword}
-                  onChange={(e) => setPasswordData({ ...passwordData, currentPassword: e.target.value })}
-                  required
-                  autoComplete="current-password"
-                />
-              </div>
+          <div className="form-group">
+            <label className="label" htmlFor="confirmPassword">Confirm new password</label>
+            <input
+              type="password"
+              id="confirmPassword"
+              className="field"
+              value={passwordData.confirmPassword}
+              onChange={(e) => setPasswordData({ ...passwordData, confirmPassword: e.target.value })}
+              autoComplete="new-password"
+            />
+          </div>
 
-              <div className="form-group">
-                <label htmlFor="newPassword">New Password</label>
-                <input
-                  type="password"
-                  id="newPassword"
-                  className="field"
-                  value={passwordData.newPassword}
-                  onChange={(e) => setPasswordData({ ...passwordData, newPassword: e.target.value })}
-                  required
-                  minLength={6}
-                  autoComplete="new-password"
-                />
-              </div>
+          {error && <p className="form-error appear" role="alert">{error}</p>}
 
-              <div className="form-group">
-                <label htmlFor="confirmPassword">Confirm New Password</label>
-                <input
-                  type="password"
-                  id="confirmPassword"
-                  className="field"
-                  value={passwordData.confirmPassword}
-                  onChange={(e) => setPasswordData({ ...passwordData, confirmPassword: e.target.value })}
-                  required
-                  autoComplete="new-password"
-                />
-              </div>
+          <div className="form-actions">
+            <button type="submit" disabled={saving} className="btn btn-primary">
+              {saving ? 'Changing…' : 'Change password'}
+            </button>
+            <button type="button" onClick={closeForm} className="btn btn-secondary">Cancel</button>
+          </div>
+        </m.form>
+      )}
 
-              <div className="profile-form-actions">
-                <button type="submit" disabled={saving} className="btn btn-primary">
-                  {saving ? 'Changing...' : 'Change Password'}
-                </button>
-                <button type="button" onClick={cancelPassword} className="btn btn-secondary">
-                  Cancel
-                </button>
-              </div>
-            </m.form>
-          ) : (
-            <button onClick={() => { setError(null); setShowPasswordForm(true); }} className="btn btn-secondary btn-sm">
-              Change Password
+      {reviews.length > 0 && (
+        <section className="profile-reviews">
+          <div className="section-header">
+            <h2 className="section-title">Your reviews</h2>
+          </div>
+          <div className="row-list">
+            {reviews.map((review) => {
+              const titleId = titleIdOf(review);
+              const name = review.titleId?.name || 'Unknown title';
+              return (
+                <div key={review._id} className="row profile-review">
+                  <div className="profile-review-body">
+                    <div className="profile-review-header">
+                      {titleId ? (
+                        <Link to={`/titles/${titleId}`} className="row-link profile-review-title">{name}</Link>
+                      ) : (
+                        <span className="profile-review-title">{name}</span>
+                      )}
+                      <span className="profile-review-rating">★ {review.rating}/10</span>
+                    </div>
+                    {review.text && <p className="profile-review-text">{review.text}</p>}
+                  </div>
+                  {titleId && <ChevronRight className="row-cue" size={18} aria-hidden="true" />}
+                </div>
+              );
+            })}
+          </div>
+          {reviewsMeta.page < reviewsMeta.pages && (
+            <button
+              type="button"
+              className="btn btn-secondary show-more"
+              onClick={handleShowMoreReviews}
+              disabled={loadingMore}
+            >
+              {loadingMore ? 'Loading…' : 'Show more reviews'}
             </button>
           )}
         </section>
-
-        {stats && (
-          <section className="profile-section">
-            <h2 className="profile-section-title">Watchlist Stats</h2>
-            <div className="stats-grid">
-              <div className="stat-card">
-                <span className="stat-number">{formatNumber(stats.total)}</span>
-                <span className="stat-label">Total Titles</span>
-              </div>
-              {Object.entries(stats.byStatus || {}).map(([status, count]) => (
-                <div key={status} className="stat-card">
-                  <span className="stat-number">{formatNumber(count)}</span>
-                  <span className="stat-label">{formatStatus(status)}</span>
-                </div>
-              ))}
-            </div>
-          </section>
-        )}
-
-        {reviews.length > 0 && (
-          <section className="profile-section">
-            <h2 className="profile-section-title">Recent Reviews</h2>
-            <div className="profile-reviews">
-              {reviews.map((review) => (
-                <div key={review._id} className="profile-review">
-                  <div className="profile-review-title">
-                    {review.titleId?.name || 'Unknown Title'}
-                  </div>
-                  <div className="profile-review-rating">★ {review.rating}/10</div>
-                  {review.text && (
-                    <p className="profile-review-text">{review.text}</p>
-                  )}
-                  <span className="profile-review-date">
-                    {new Date(review.createdAt).toLocaleDateString()}
-                  </span>
-                </div>
-              ))}
-            </div>
-          </section>
-        )}
-      </div>
+      )}
     </div>
   );
 };

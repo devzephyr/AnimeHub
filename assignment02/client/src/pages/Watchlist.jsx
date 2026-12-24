@@ -1,37 +1,34 @@
 import { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
-import { X } from 'lucide-react';
+import { ChevronRight, X } from 'lucide-react';
 import { watchlistAPI } from '../services/api';
-import { Loading, Pagination } from '../components';
+import { Pagination, RowsSkeleton } from '../components';
 import { FALLBACK_POSTER, onPosterError } from '../lib/poster';
-import { formatNumber, formatStatus, plural } from '../lib/format';
 import './Watchlist.css';
 
 const PER_PAGE = 20;
 const STATUS_OPTIONS = [
   { value: '', label: 'All' },
-  { value: 'plan_to_watch', label: 'Plan to Watch' },
+  { value: 'plan_to_watch', label: 'Plan to watch' },
   { value: 'watching', label: 'Watching' },
   { value: 'completed', label: 'Completed' },
-  { value: 'on_hold', label: 'On Hold' },
+  { value: 'on_hold', label: 'On hold' },
   { value: 'dropped', label: 'Dropped' }
 ];
 
 const itemId = (item) => item.titleId?._id || item.titleId;
 
 const Watchlist = () => {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const filter = searchParams.get('status') || '';
+  const page = parseInt(searchParams.get('page')) || 1;
+
   const [items, setItems] = useState(null);
   const [pagination, setPagination] = useState({ page: 1, pages: 1, total: 0 });
-  const [page, setPage] = useState(1);
-  const [stats, setStats] = useState(null);
-  const [filter, setFilter] = useState('');
   const [error, setError] = useState(null);
-
   const [listVersion, setListVersion] = useState(0);
-  const [statsVersion, setStatsVersion] = useState(0);
-  const fetchWatchlist = () => setListVersion((v) => v + 1);
-  const fetchStats = () => setStatsVersion((v) => v + 1);
+  const refetch = () => setListVersion((v) => v + 1);
 
   useEffect(() => {
     let cancelled = false;
@@ -44,30 +41,22 @@ const Watchlist = () => {
         setError(null);
       })
       .catch(() => {
-        if (!cancelled) setError('Failed to load watchlist');
+        if (!cancelled) setError('Couldn’t load your watchlist.');
       });
     return () => {
       cancelled = true;
     };
   }, [page, filter, listVersion]);
 
-  useEffect(() => {
-    let cancelled = false;
-    watchlistAPI.getStats()
-      .then((response) => {
-        if (!cancelled) setStats(response.data.data);
-      })
-      .catch(() => {
-        if (!cancelled) toast.error('Failed to load stats');
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [statsVersion]);
-
   const changeFilter = (value) => {
-    setFilter(value);
-    setPage(1);
+    setSearchParams(value ? { status: value } : {});
+  };
+
+  const changePage = (next) => {
+    const params = new URLSearchParams(searchParams);
+    params.set('page', String(next));
+    setSearchParams(params);
+    window.scrollTo({ top: 0 });
   };
 
   const handleStatusChange = async (titleId, newStatus) => {
@@ -75,11 +64,10 @@ const Watchlist = () => {
     setItems((list) => list.map((item) => (itemId(item) === titleId ? { ...item, status: newStatus } : item)));
     try {
       await watchlistAPI.update(titleId, { status: newStatus });
-      fetchStats();
-      if (filter) fetchWatchlist();
+      if (filter) refetch();
     } catch {
       setItems(previous);
-      toast.error('Failed to update status');
+      toast.error('Couldn’t change status');
     }
   };
 
@@ -88,18 +76,15 @@ const Watchlist = () => {
     const name = item.titleId?.name || 'Title';
     let settled = false;
 
-    const restore = () => fetchWatchlist();
-
     const commit = async () => {
       if (settled) return;
       settled = true;
       try {
         await watchlistAPI.remove(titleId);
-        fetchStats();
-        fetchWatchlist();
+        refetch();
       } catch {
-        toast.error('Failed to remove from watchlist');
-        restore();
+        toast.error('Couldn’t remove from watchlist');
+        refetch();
       }
     };
 
@@ -111,7 +96,7 @@ const Watchlist = () => {
         onClick: () => {
           if (settled) return;
           settled = true;
-          restore();
+          refetch();
         },
       },
       onAutoClose: commit,
@@ -119,25 +104,11 @@ const Watchlist = () => {
     });
   };
 
-  if (!items && !error) return <Loading message="Loading watchlist..." />;
-
   return (
-    <div className="watchlist-page">
-      <div className="watchlist-header">
-        <h1 className="page-title">My Watchlist</h1>
-        {stats && (
-          <div className="watchlist-stats">
-            <span className="stat-total">{plural(stats.total, 'title', 'titles')}</span>
-            {Object.entries(stats.byStatus || {}).map(([status, count]) => (
-              <span key={status} className="stat-item">
-                {formatStatus(status)}: {formatNumber(count)}
-              </span>
-            ))}
-          </div>
-        )}
-      </div>
+    <div className="page">
+      <h1 className="page-title watchlist-title">Watchlist</h1>
 
-      <div className="watchlist-filters" role="group" aria-label="Filter by status">
+      <div className="watchlist-filters" role="group" aria-label="Status">
         {STATUS_OPTIONS.map((opt) => (
           <button
             key={opt.value}
@@ -150,91 +121,74 @@ const Watchlist = () => {
         ))}
       </div>
 
-      {error && <div className="wl-error">{error}</div>}
-
-      {items?.length === 0 ? (
-        <div className="empty-watchlist">
-          <p>
-            {filter
-              ? `No titles with status "${formatStatus(filter)}"`
-              : 'Your watchlist is empty'}
-          </p>
-          <Link to="/browse" className="btn btn-primary">Browse Titles</Link>
-        </div>
+      {error ? (
+        <p className="form-error">{error}</p>
+      ) : !items ? (
+        <RowsSkeleton count={6} />
+      ) : items.length === 0 ? (
+        filter ? (
+          <p className="muted">Nothing here with this status.</p>
+        ) : (
+          <div className="watchlist-empty">
+            <p className="muted">Your watchlist is empty.</p>
+            <Link to="/browse" className="btn btn-primary">Browse titles</Link>
+          </div>
+        )
       ) : (
         <>
-          <div className="watchlist-grid">
-            {items?.map((item) => {
+          <div className="row-list">
+            {items.map((item) => {
               const id = itemId(item);
               const title = item.titleId || {};
+              const name = title.name || 'Unknown title';
               return (
-                <div key={id} className="watchlist-item">
-                  <Link to={`/titles/${id}`} className="item-poster" tabIndex={-1} aria-hidden="true">
-                    <img
-                      src={title.poster || FALLBACK_POSTER}
-                      alt=""
-                      loading="lazy"
-                      onError={onPosterError}
-                    />
-                  </Link>
+                <div key={id} className="row watchlist-row">
+                  <img
+                    className="watchlist-thumb"
+                    src={title.poster || FALLBACK_POSTER}
+                    alt=""
+                    loading="lazy"
+                    onError={onPosterError}
+                  />
 
-                  <div className="item-details">
-                    <Link to={`/titles/${id}`} className="item-title">
-                      {title.name || 'Unknown Title'}
-                    </Link>
-
-                    <div className="item-meta">
-                      {title.type && <span className="item-type">{title.type}</span>}
+                  <div className="watchlist-info">
+                    <Link to={`/titles/${id}`} className="row-link watchlist-name">{name}</Link>
+                    <div className="watchlist-meta">
                       {title.year > 0 && <span>{title.year}</span>}
-                      {title.rating?.average > 0 && (
-                        <span className="item-rating">★ {title.rating.average.toFixed(1)}</span>
+                      {item.status === 'watching' && title.episodes > 0 && (
+                        <span>Episode {item.progress || 0} of {title.episodes}</span>
                       )}
                     </div>
-
-                    <div className="item-controls">
-                      <select
-                        value={item.status}
-                        onChange={(e) => handleStatusChange(id, e.target.value)}
-                        className="field status-select"
-                        aria-label={`Status for ${title.name || 'title'}`}
-                      >
-                        {STATUS_OPTIONS.slice(1).map((opt) => (
-                          <option key={opt.value} value={opt.value}>{opt.label}</option>
-                        ))}
-                      </select>
-
-                      <button
-                        onClick={() => handleRemove(item)}
-                        className="wl-remove"
-                        aria-label={`Remove ${title.name || 'title'} from watchlist`}
-                      >
-                        <X size={16} />
-                      </button>
-                    </div>
-
-                    {title.episodes > 0 && item.status === 'watching' && (
-                      <div className="progress-info">
-                        Progress: {item.progress || 0} / {plural(title.episodes, 'ep', 'eps')}
-                      </div>
-                    )}
-
-                    <div className="item-added">
-                      Added: {new Date(item.addedAt).toLocaleDateString()}
-                    </div>
                   </div>
+
+                  <div className="watchlist-controls row-control">
+                    <select
+                      value={item.status}
+                      onChange={(e) => handleStatusChange(id, e.target.value)}
+                      className="field status-select"
+                      aria-label={`Status for ${name}`}
+                    >
+                      {STATUS_OPTIONS.slice(1).map((opt) => (
+                        <option key={opt.value} value={opt.value}>{opt.label}</option>
+                      ))}
+                    </select>
+
+                    <button
+                      onClick={() => handleRemove(item)}
+                      className="remove-btn"
+                      aria-label={`Remove ${name} from watchlist`}
+                    >
+                      <X size={16} aria-hidden="true" />
+                    </button>
+                  </div>
+
+                  <ChevronRight className="row-cue" size={18} aria-hidden="true" />
                 </div>
               );
             })}
           </div>
 
-          <Pagination
-            page={pagination.page}
-            pages={pagination.pages}
-            onPageChange={(next) => {
-              setPage(next);
-              window.scrollTo({ top: 0 });
-            }}
-          />
+          <Pagination page={pagination.page} pages={pagination.pages} onPageChange={changePage} />
         </>
       )}
     </div>

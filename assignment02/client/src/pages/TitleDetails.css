@@ -1,18 +1,8 @@
-.title-details {
-  max-width: 1200px;
-  margin: 0 auto;
-  padding: 2rem 20px;
-}
-
 .title-hero {
   display: grid;
   grid-template-columns: 280px minmax(0, 1fr);
   gap: 2.5rem;
-  margin-bottom: 48px;
-  background: color-mix(in oklab, var(--surface) 50%, transparent);
-  padding: 1rem;
-  border-radius: 12px;
-  border: 1px solid color-mix(in oklab, var(--line) 20%, transparent);
+  margin-bottom: 3.5rem;
 }
 
 .title-poster-large img {
@@ -27,65 +17,32 @@
 .title-info-large {
   display: flex;
   flex-direction: column;
+  align-items: flex-start;
   gap: 0.75rem;
   min-width: 0;
 }
 
-.title-type-badge {
-  background: var(--primary);
-  color: var(--text);
-  padding: 0 4px;
-  border-radius: 8px;
-  font-size: 10px;
-  text-transform: uppercase;
-  font-weight: 700;
-  width: fit-content;
-  letter-spacing: 0.04em;
-  line-height: 15px;
-}
-
 .title-meta-row {
   display: flex;
-  gap: 1.25rem;
-  color: var(--text-muted);
   flex-wrap: wrap;
-  font-size: 0.875rem;
-}
-
-.status-badge {
-  background: var(--surface-light);
-  padding: 0 0.6rem;
-  border-radius: 8px;
-  text-transform: capitalize;
-  color: var(--success);
-  font-weight: 500;
-}
-
-.studio {
+  gap: 0.25rem 1rem;
   color: var(--text-muted);
+  font-size: 0.875rem;
 }
 
 .rating-large {
   display: flex;
-  align-items: center;
+  align-items: baseline;
   flex-wrap: wrap;
   gap: 0.5rem;
+  font-size: 0.875rem;
+}
+
+.rating-value {
   font-size: 1.25rem;
-}
-
-.rating-large .star {
-  color: var(--warning);
-}
-
-.rating-large .rating-value {
-  font-weight: 700;
+  font-weight: 600;
   color: var(--text);
   font-variant-numeric: tabular-nums;
-}
-
-.rating-large .rating-count {
-  font-size: 0.875rem;
-  color: var(--text-muted);
 }
 
 .genres-list {
@@ -95,27 +52,18 @@
 }
 
 .genre-link {
+  padding: 0.3rem 0.75rem;
   background: var(--surface-light);
-  color: var(--text-muted);
-  padding: 0.3rem 0.8rem;
   border-radius: 8px;
-  font-size: 0.75rem;
-  font-weight: 500;
-  border: 1px solid transparent;
-  transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease;
-}
-
-.synopsis h3 {
-  margin-bottom: 0.4rem;
-  color: var(--text);
-  font-size: 1rem;
-  font-weight: 600;
+  color: var(--text-muted);
+  font-size: 0.8125rem;
+  transition: background-color 150ms ease, color 150ms ease;
 }
 
 .synopsis p {
   color: var(--text-muted);
   line-height: 1.7;
-  font-size: 0.875rem;
+  font-size: 0.9375rem;
   white-space: pre-line;
   overflow-wrap: anywhere;
 }
@@ -127,62 +75,31 @@
   overflow: hidden;
 }
 
-.synopsis-toggle {
+.text-button {
   margin-top: 0.25rem;
   padding: 0.25rem 0;
   background: none;
   border: none;
-  color: var(--primary);
+  color: var(--text);
   font-size: 0.875rem;
   font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-color: var(--text-dark);
 }
 
 .user-actions {
   display: flex;
-  gap: 0.75rem;
   flex-wrap: wrap;
-  align-items: center;
-  margin-top: 1rem;
-  padding-top: 1rem;
-  border-top: 1px solid color-mix(in oklab, var(--line) 20%, transparent);
+  gap: 0.75rem;
+  margin-top: 0.5rem;
 }
 
-.in-watchlist {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  color: var(--success);
-  font-weight: 600;
-  font-size: 0.875rem;
-}
-
-.review-form-container {
-  background: color-mix(in oklab, var(--surface) 50%, transparent);
-  padding: 1rem;
-  border-radius: 12px;
+.review-form {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
   margin-bottom: 2rem;
-  border: 1px solid color-mix(in oklab, var(--line) 20%, transparent);
-}
-
-.review-form h3 {
-  margin-bottom: 1.25rem;
-  color: var(--text);
-  font-size: 1.125rem;
-  font-weight: 500;
-}
-
-.review-form .form-group {
-  margin-bottom: 1.25rem;
-}
-
-.review-form .form-label {
-  display: block;
-  margin-bottom: 4px;
-  font-weight: 600;
-  color: var(--text-muted);
-  font-size: 0.75rem;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
 }
 
 .rating-input {
@@ -218,40 +135,21 @@
   font-variant-numeric: tabular-nums;
 }
 
-.review-form-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.75rem;
-}
-
-.reviews-section .section-title {
-  margin-bottom: 1.25rem;
-}
-
-.no-reviews {
-  color: var(--text-muted);
-  text-align: center;
-  padding: 2rem;
-  background: color-mix(in oklab, var(--surface) 50%, transparent);
-  border-radius: 12px;
-  border: 1px solid color-mix(in oklab, var(--line) 20%, transparent);
+.review-delete {
+  margin-left: auto;
 }
 
 .reviews-list {
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
 }
 
-.review-card {
-  background: color-mix(in oklab, var(--surface) 50%, transparent);
-  padding: 1rem;
-  border-radius: 12px;
-  border: 1px solid color-mix(in oklab, var(--line) 20%, transparent);
+.review {
+  padding: 1rem 0;
 }
 
-.review-card.my-review {
-  border-color: color-mix(in oklab, var(--primary) 50%, transparent);
+.review + .review {
+  border-top: 1px solid color-mix(in oklab, var(--line) 15%, transparent);
 }
 
 .review-header {
@@ -259,7 +157,7 @@
   justify-content: space-between;
   align-items: flex-start;
   gap: 0.75rem;
-  margin-bottom: 0.5rem;
+  margin-bottom: 0.375rem;
 }
 
 .reviewer-name {
@@ -272,41 +170,26 @@
 .review-rating {
   flex-shrink: 0;
   white-space: nowrap;
-  color: var(--warning);
-  font-weight: 600;
+  color: var(--text-muted);
   font-variant-numeric: tabular-nums;
 }
 
 .review-text {
   color: var(--text-muted);
   line-height: 1.6;
-  margin-bottom: 0.4rem;
-  font-size: 0.875rem;
+  font-size: 0.9375rem;
   white-space: pre-line;
   overflow-wrap: anywhere;
-}
-
-.review-date {
-  font-size: 0.75rem;
-  color: var(--text-dark);
-}
-
-.load-more {
-  display: flex;
-  margin: 1.25rem auto 0;
-}
-
-.error-page {
-  text-align: center;
-  padding: 4rem;
-  color: var(--error);
 }
 
 @media (hover: hover) and (pointer: fine) {
   .genre-link:hover {
     background: var(--surface-hover);
     color: var(--text);
-    border-color: color-mix(in oklab, var(--line) 20%, transparent);
+  }
+
+  .text-button:hover {
+    text-decoration-color: var(--text);
   }
 
   /* Hover previews the rating: light every star up to the hovered one. */
@@ -322,11 +205,15 @@
 @media (max-width: 768px) {
   .title-hero {
     grid-template-columns: minmax(0, 1fr);
+    gap: 1.5rem;
   }
 
   .title-poster-large {
     width: 100%;
-    max-width: 250px;
-    margin: 0 auto;
+    max-width: 220px;
+  }
+
+  .review-delete {
+    margin-left: 0;
   }
 }
